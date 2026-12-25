@@ -59,6 +59,21 @@ a:hover{text-decoration:underline}
 .box{border:1px solid #e2e9f2;border-radius:10px;padding:12px 14px;background:#fbfcfe}
 .box h3{margin:0 0 6px}
 .foot{color:#6b7f95;font-size:12px;margin-top:18px;text-align:center}
+.chaintools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px}
+.cbtn{font:inherit;font-size:13px;border:1px solid #cdd9ea;background:#fff;color:#2a4f86;border-radius:8px;padding:5px 12px;cursor:pointer}
+.cbtn.primary{background:#235edc;border-color:#235edc;color:#fff}
+.cbtn:hover{background:#eef4ff;color:#1d55c2}
+.cbtn.primary:hover{background:#1b4fc4;color:#fff}
+.legend{font-size:12px;color:#5b7089;display:inline-flex;align-items:center;gap:5px;margin-left:2px}
+.legend i{width:12px;height:12px;border-radius:4px;border:1.5px solid;display:inline-block}
+.chainwrap{border:1px solid #e2e9f2;border-radius:12px;background:#f9fbfe;overflow-x:auto}
+#chainCanvas{display:block;width:100%;min-width:820px;height:auto}
+.chaindetail{margin-top:10px;font-size:13px;line-height:1.7}
+.chaindetail h3{margin:0 0 4px;font-size:14.5px;display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.chaindetail h3 small{font-weight:400;color:#7b8da4}
+.chaindetail .kv{display:grid;grid-template-columns:70px 1fr;gap:3px 10px;margin-top:6px}
+.chaindetail .kv b{color:#5b7089;font-weight:600}
+.chaindetail .say{background:#eef4ff;border-radius:8px;padding:6px 10px;margin-bottom:7px;color:#1d3f7a}
 @media(max-width:820px){.grid,.cols,.split,.steps{grid-template-columns:1fr}}
 @media print{.top{position:static}.top a{display:none}body{background:#fff}main{padding:0;max-width:none}.hero,.card,.full{break-inside:avoid}}
 </style>
@@ -107,6 +122,21 @@ a:hover{text-decoration:underline}
       <div class="step"><em>⑥ 把进展留给下一位</em><b>口头意向 ≠ 签约凭据</b><span>登记进展须选类型并填确认人、时间与凭据（口头意向 / 客户确认下一步 / PoC 验收通过 / 取得签约凭据），状态写回商机并保留记录；刷新页面记录与会话都能恢复。</span></div>
     </div>
     <div class="note">对应题面四个场景：接手商机 → 为下一次沟通做准备 → 客户改条件后调整策略 → 把进展留给接手人。以上情节来自题包模拟数据（OPP-101 快照）。</div>
+  </div>
+
+  <div class="full" id="chain">
+    <h2>Agent 链路示意图 <span class="tag t-info">可交互</span></h2>
+    <p style="font-size:13.5px;color:#4a6079">整条链路 11 个节点：模型 Agent（蓝 / 紫 / 绿）、程序检索（灰）、人工动作（琥珀）、人工关口（绿框）。悬停节点看连线，点击节点看输入·输出·人机交互，或点「播放链路」看一轮完整推进。</p>
+    <div class="chaintools">
+      <button id="chainPlay" class="cbtn primary" type="button">▶ 播放链路</button>
+      <button id="chainReset" class="cbtn" type="button">重置</button>
+      <span class="legend"><i style="background:#eef4ff;border-color:#6d9cf0"></i>模型 Agent</span>
+      <span class="legend"><i style="background:#f2f5f9;border-color:#9fb0c4"></i>程序</span>
+      <span class="legend"><i style="background:#fff8ec;border-color:#e2b877"></i>人工动作</span>
+      <span class="legend"><i style="background:#ecf9f3;border-color:#2f9c81"></i>人工关口</span>
+    </div>
+    <div class="chainwrap"><canvas id="chainCanvas" width="1060" height="470" aria-label="Agent 链路示意图，点击节点查看详情"></canvas></div>
+    <div id="chainDetail" class="box chaindetail" aria-live="polite"></div>
   </div>
 
   <div class="full">
@@ -188,4 +218,139 @@ a:hover{text-decoration:underline}
 
   <p class="foot">衡准 Eval 商机协同工作台 · 一页产品说明 · 题包数据均为模拟资料 · <a href="index.html">返回工作台</a></p>
 </main>
+<script>
+(function(){
+const cv=document.getElementById('chainCanvas'); if(!cv||!cv.getContext) return;
+const ctx=cv.getContext('2d'), VW=1060, VH=470, W=196, H=82;
+const KINDS={
+ human:{bg:'#fff8ec',bd:'#e2b877',fg:'#7a4d08'},
+ sys:{bg:'#f2f5f9',bd:'#9fb0c4',fg:'#41556d'},
+ insight:{bg:'#eef4ff',bd:'#6d9cf0',fg:'#1b4fc0'},
+ plan:{bg:'#f3efff',bd:'#a08be0',fg:'#4f32b8'},
+ coord:{bg:'#e8f7f1',bd:'#63b8a0',fg:'#0b6151'},
+ gate:{bg:'#ecf9f3',bd:'#2f9c81',fg:'#0b6151'}
+};
+const ST={
+ idle:{t:'待触发',bg:'#eef1f5',fg:'#64778e'},
+ run:{t:'运行中',bg:'#e8f1ff',fg:'#1d55c2'},
+ done:{t:'完成',bg:'#e3f5ee',fg:'#0d6a58'},
+ gate:{t:'待人工确认',bg:'#fff3df',fg:'#8a5a10'},
+ exec:{t:'执行中',bg:'#e8f1ff',fg:'#1d55c2'}
+};
+const NODES=[
+ {id:'ask',x:16,y:30,kind:'human',role:'人工 · 发起',title:'销售 · 林乔',sub:'Copilot 提问或点预设卡片',purpose:'带着一笔商机发起一轮推进；问题可附图片、文件（PDF·文档）或链接。',inp:'当前商机、问题、附件',out:'问题 + 附件（ATT-n 引用编号）',how:'胶囊选 洞察/方案/协调 Agent，或点 2×2 预设卡片；Enter 发送，等待时显示「思考中」。'},
+ {id:'retrieve',x:298,y:30,kind:'sys',role:'程序 · 检索',title:'检索 retrieve',sub:'只取本商机记录、补录、附件',purpose:'把范围限定在当前商机：飞书消息、会议发言、销售跟进、外发资料、人工补录和本轮附件。',inp:'商机 ID、补录 notes、attachments',out:'带来源的记录 records（含 NEW-n / ATT-n）',how:'程序自动执行，不需人工操作；检索不跨商机，避免同客户两笔商机串单。'},
+ {id:'insight',x:580,y:30,kind:'insight',role:'模型 · 洞察',title:'洞察 Agent',sub:'条件 · 证据身份 · 未回答问题',purpose:'只基于 records 判断客户在意的条件、证据身份（客户亲口/销售转述/内部澄清）和未回答问题；竞品问题另分栏客户观察与独立核实。',inp:'问题、records、focus 阻碍、核实白名单',out:'finding、unknown、refs（程序逐条核对）、对客草稿',how:'模型给出的引用若不在 records 中会被剔除；回复卡列出「引用」编号，销售点击可回原文核对。'},
+ {id:'check',x:862,y:30,kind:'gate',role:'人工关口 · 核对',title:'核对口径',sub:'点引用回原文，决定采纳或追问',purpose:'把 AI 判断当「待核实」草稿：销售核对原话与说话人后，决定采用、改写、追问或放弃。',inp:'洞察回复、引用原文、附件摘录',out:'采纳的对客口径 / 追问 / 放弃',how:'点引用编号弹窗看原话、说话人与时间；红色「AI 判断 · 待核实」标签提醒不可直接外发。'},
+ {id:'plan',x:862,y:190,kind:'plan',role:'模型 · 方案',title:'方案 Agent',sub:'接续阻碍写 PoC 大纲与验收',purpose:'接续洞察选中的阻碍和同一组证据编号，生成 PoC 演示大纲（目标、路径、验收条件、待确认事项）与可派单动作。',inp:'focus 阻碍、上游 analysis、引用原文',out:'PoC 大纲（写入方案工作区）、action、owner 建议',how:'回复卡标注「接续阻碍「…」」；产出自动填入「方案与承诺」工作区，销售可编辑并确认版本。'},
+ {id:'approve',x:580,y:190,kind:'gate',role:'人工关口 · 核准',title:'核准 · 派单',sub:'改交付物、定负责人、定期限',purpose:'AI 只给建议，任务进入台账前必须由销售人工核准：交付物、负责人（限内部同事）、截止日期。',inp:'建议 action / owner、销售修改后的表单',out:'已核准任务（执行中）→ 我的待办 / 承诺台账',how:'点「转为任务」打开表单修改，保存后写入本商机任务；无人工确认不会自动派单或外发。'},
+ {id:'execute',x:298,y:190,kind:'human',role:'人工 · 执行',title:'同事执行 · 反馈',sub:'贺言 / 邱时 / 陶遥 / 傅琳',purpose:'同事接单执行并反馈；任务状态在 执行中 → 待复核 → 已完成 之间流转。',inp:'已核准任务、期限',out:'交付结果、反馈、待复核状态',how:'角色切到对应同事可见「我的待办」；销售在「复核与反馈」改状态、写反馈。'},
+ {id:'record',x:16,y:190,kind:'human',role:'人工 · 录入',title:'客户新记录 / 附件',sub:'新记录先确认归属，再勾选重看',purpose:'客户补充条件后，把新记录放进正确商机，并按关键词预勾选需重看的阻碍和已派任务。',inp:'客户原话、时间、发言人（或新附件）',out:'补录 NEW-n / 附件 ATT-n、需重看勾选',how:'「补充记录」弹窗自动识别商机归属并预勾选，销售可手动改；刷新后保留。'},
+ {id:'coord',x:16,y:350,kind:'coord',role:'模型 · 协调',title:'协调 Agent',sub:'需重看 / 可沿用 / 请同事确认',purpose:'对照新增记录，输出影响评估：哪些结论要重看、哪些可沿用、哪些要请同事确认，并给出可派单动作；也负责阻碍汇总。',inp:'新记录、当前阻碍、已派任务、notes',out:'影响清单、复核/派单建议、action、owner',how:'回复卡标注「对照 N 条补充记录」；也可在 Agent 协作页逐项点「复核原任务 / 生成派单」。'},
+ {id:'review',x:298,y:350,kind:'gate',role:'人工关口 · 复核',title:'影响复核',sub:'复核原任务或生成新派单',purpose:'受影响的任务标记为「待复核」，回到核准环节重新确认；未受影响的任务继续沿用。',inp:'影响清单、原任务',out:'待复核任务 / 新派单 / 沿用',how:'销售逐项确认；勾选「需重看」的任务在台账中变为待复核，复核通过后再执行。'},
+ {id:'handoff',x:580,y:350,kind:'human',role:'人工 · 交接',title:'登记进展 · 交接',sub:'口头意向 → 签约凭据（附凭据）',purpose:'把实际发生的事与依据写回商机，区分口头意向、客户确认下一步、PoC 验收通过、取得签约凭据。',inp:'结果类型、确认人、时间与凭据',out:'带凭据的商机进展与交接记录',how:'「登记进展」必填凭据；口头意向不会被当成签约，接手人能看到每条进展的依据。'}
+];
+const EDGES=[
+ {a:'ask',b:'retrieve',label:'问题+附件'},
+ {a:'retrieve',b:'insight',label:'本商机记录'},
+ {a:'insight',b:'check',label:'判断·引用'},
+ {a:'check',b:'plan',label:'采纳·接续'},
+ {a:'plan',b:'approve',label:'大纲草稿'},
+ {a:'approve',b:'execute',label:'已核准任务'},
+ {a:'execute',b:'record',label:'客户补充'},
+ {a:'record',b:'coord',label:'归属确认'},
+ {a:'coord',b:'review',label:'影响清单'},
+ {a:'review',b:'approve',label:'重开核准'},
+ {a:'review',b:'handoff',label:'沿用确认'}
+];
+const STEPS=[
+ {n:'ask',s:'run',e:0,d:'① 销售在 Copilot 提问，可附图片 / 文件 / 链接'},
+ {n:'retrieve',s:'run',e:0,d:'② 检索只取本商机记录、销售补录和本轮附件'},
+ {n:'retrieve',s:'done',e:1,d:'③ 洞察 Agent 读取记录，输出判断、未知项与引用（模型调用 1/2）'},
+ {n:'insight',s:'done',e:2,d:'④ 销售点引用回原文，核对说话人与口径（人工关口）'},
+ {n:'check',s:'done',e:3,d:'⑤ 销售采纳口径后，方案 Agent 接续阻碍写 PoC 大纲（模型调用 2/2）'},
+ {n:'plan',s:'done',e:4,d:'⑥ 大纲写入方案工作区，销售可编辑、确认版本'},
+ {n:'approve',s:'gate',e:5,d:'⑦ 人工核准：修改交付物、指定负责人、填写期限'},
+ {n:'approve',s:'done',e:5,d:'⑧ 任务进入我的待办 / 承诺台账，同事执行并反馈'},
+ {n:'execute',s:'exec',e:6,d:'⑨ 客户补充新条件或附件，先确认归属并勾选需重看的任务'},
+ {n:'record',s:'done',e:7,d:'⑩ 协调 Agent 对照新记录输出影响清单（模型调用 2/2）'},
+ {n:'coord',s:'done',e:8,d:'⑪ 影响复核：需重看 / 可沿用 / 请同事确认'},
+ {n:'review',s:'gate',e:9,d:'⑫ 受影响任务重开核准；未受影响的沿用'},
+ {n:'handoff',s:'done',e:10,d:'⑬ 登记进展并填凭据，把结果交给下一位接手人'}
+];
+const byId=id=>NODES.find(n=>n.id===id);
+let hover=null, sel='insight', activeNode=null, activeEdge=-1, say='', timer=null, stepIdx=-1, playing=false;
+const detail=document.getElementById('chainDetail'), btn=document.getElementById('chainPlay'), rst=document.getElementById('chainReset');
+
+function fit(){const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=VW*dpr;cv.height=VH*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+function fitText(s,maxW){if(ctx.measureText(s).width<=maxW)return s;while(s.length>2&&ctx.measureText(s+'…').width>maxW)s=s.slice(0,-1);return s+'…'}
+function anchors(a,b){
+ const ax=a.x+W/2, ay=a.y+H/2, bx=b.x+W/2, by=b.y+H/2, dx=bx-ax, dy=by-ay;
+ if(Math.abs(dy)>Math.abs(dx)*1.1) return dy>0?[ax,a.y+H,bx,b.y]:[ax,a.y,bx,b.y+H];
+ return dx>0?[a.x+W,ay,b.x,by]:[a.x,ay,b.x+W,by];
+}
+function draw(t){
+ ctx.clearRect(0,0,VW,VH);
+ const focus=hover||activeNode;
+ EDGES.forEach((e,i)=>{
+  const A=byId(e.a),B=byId(e.b),[x1,y1,x2,y2]=anchors(A,B);
+  const rel=focus&&(e.a===focus||e.b===focus), on=activeEdge===i;
+  ctx.save();
+  ctx.globalAlpha=focus?(rel||on?1:0.22):(on?1:0.85);
+  const col=on?'#235edc':(rel?'#4a7ee0':'#8ea3bc');
+  ctx.strokeStyle=col; ctx.lineWidth=on?2.8:(rel?2.1:1.6);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  const ang=Math.atan2(y2-y1,x2-x1);
+  ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-10*Math.cos(ang-0.42),y2-10*Math.sin(ang-0.42)); ctx.lineTo(x2-10*Math.cos(ang+0.42),y2-10*Math.sin(ang+0.42)); ctx.closePath(); ctx.fillStyle=col; ctx.fill();
+  const mx=(x1+x2)/2, my=(y1+y2)/2-9;
+  ctx.font='11.5px "Microsoft YaHei",sans-serif'; const tw=ctx.measureText(e.label).width;
+  ctx.fillStyle='rgba(249,251,254,0.94)'; ctx.beginPath(); ctx.roundRect(mx-tw/2-5,my-9,tw+10,16,5); ctx.fill();
+  ctx.fillStyle=on?'#1d55c2':'#5b7089'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(e.label,mx,my-1);
+  ctx.restore();
+ });
+ NODES.forEach(n=>{
+  const k=KINDS[n.kind], st=ST[n.state||'idle'];
+  const isH=hover===n.id, isS=sel===n.id, isA=activeNode===n.id, live=(n.state==='run'||n.state==='exec');
+  ctx.save();
+  if(isA||live){const p=0.5+0.5*Math.sin(t/260); ctx.shadowColor='rgba(35,94,220,'+(0.22+0.34*p)+')'; ctx.shadowBlur=8+12*p;}
+  ctx.beginPath(); ctx.roundRect(n.x,n.y,W,H,12); ctx.fillStyle=k.bg; ctx.fill();
+  ctx.shadowColor='transparent'; ctx.shadowBlur=0;
+  ctx.lineWidth=isA?3:(isH||isS?2.4:1.5); ctx.strokeStyle=isA?'#235edc':(isH||isS?'#4a7ee0':k.bd); ctx.stroke();
+  ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.font='11px "Microsoft YaHei",sans-serif'; ctx.fillStyle=k.fg; ctx.fillText(n.role,n.x+12,n.y+19);
+  ctx.font='bold 15.5px "Microsoft YaHei",sans-serif'; ctx.fillStyle='#1c3048'; ctx.fillText(n.title,n.x+12,n.y+44);
+  ctx.font='11.5px "Microsoft YaHei",sans-serif'; ctx.fillStyle='#5b7089'; ctx.fillText(fitText(n.sub,W-24),n.x+12,n.y+64);
+  ctx.font='11px "Microsoft YaHei",sans-serif'; const tw=ctx.measureText(st.t).width, pw=tw+16, px=n.x+W-8-pw, py=n.y+8;
+  ctx.beginPath(); ctx.roundRect(px,py,pw,18,9); ctx.fillStyle=st.bg; ctx.fill(); ctx.fillStyle=st.fg; ctx.textAlign='center'; ctx.fillText(st.t,px+pw/2,py+9.5);
+  ctx.restore();
+ });
+}
+function showDetail(n){
+ const st=ST[n.state||'idle'];
+ detail.innerHTML=(say?'<div class="say">'+say+'</div>':'')+'<h3>'+n.title+' <span class="tag" style="background:'+st.bg+';color:'+st.fg+'">'+st.t+'</span> <small>'+n.role+'</small></h3><div class="kv"><b>作用</b><span>'+n.purpose+'</span><b>输入</b><span>'+n.inp+'</span><b>输出</b><span>'+n.out+'</span><b>人机交互</b><span>'+n.how+'</span></div>';
+}
+function select(id,silent){sel=id; const n=byId(id); if(!silent)say=''; showDetail(n);}
+function stopPlay(){clearTimeout(timer);timer=null;playing=false;btn.textContent=stepIdx>=0?'↻ 重播链路':'▶ 播放链路'}
+function reset(){
+ stopPlay();stepIdx=-1;activeNode=null;activeEdge=-1;say='';
+ NODES.forEach(n=>n.state='idle'); btn.textContent='▶ 播放链路'; select(sel);
+}
+function next(){
+ if(stepIdx>=STEPS.length-1){stopPlay();return}
+ stepIdx++; const st=STEPS[stepIdx], n=byId(st.n); n.state=st.s; activeNode=st.n; activeEdge=st.e; say=st.d;
+ if(st.n==='ask') sel='ask'; else if(st.n==='retrieve') sel='retrieve'; else if(st.n==='insight') sel='insight'; else if(st.n==='check') sel='check'; else if(st.n==='plan') sel='plan'; else if(st.n==='approve') sel='approve'; else if(st.n==='execute') sel='execute'; else if(st.n==='record') sel='record'; else if(st.n==='coord') sel='coord'; else if(st.n==='review') sel='review'; else if(st.n==='handoff') sel='handoff';
+ showDetail(n);
+ timer=setTimeout(next,1150);
+}
+btn.onclick=()=>{ if(playing){stopPlay();return} reset(); playing=true; btn.textContent='⏸ 暂停'; next(); };
+rst.onclick=reset;
+function pt(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*VW/r.width,y:(e.clientY-r.top)*VH/r.height}}
+function hit(x,y){for(let i=NODES.length-1;i>=0;i--){const n=NODES[i];if(x>=n.x&&x<=n.x+W&&y>=n.y&&y<=n.y+H)return n}return null}
+cv.addEventListener('mousemove',e=>{const p=pt(e),n=hit(p.x,p.y);const id=n?n.id:null;if(id!==hover){hover=id;cv.style.cursor=id?'pointer':'default'}});
+cv.addEventListener('mouseleave',()=>{hover=null});
+cv.addEventListener('click',e=>{const p=pt(e),n=hit(p.x,p.y);if(n){select(n.id)}});
+window.addEventListener('resize',()=>{fit()});
+fit(); select('insight');
+(function loop(t){draw(t||0);requestAnimationFrame(loop)})(0);
+})();
+</script>
 </html>
