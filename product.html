@@ -50,7 +50,8 @@ a:hover{text-decoration:underline}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 4px}
 .step{border:1px solid #e2e9f2;border-radius:10px;padding:11px 13px;background:#fbfcfe}
 .step b{display:block;font-size:13.5px;margin-bottom:3px}
-.step span{font-size:12.5px;color:#5b7089;line-height:1.65;display:block}
+.step .sd{font-size:12.5px;color:#5b7089;line-height:1.65;display:block}
+.step .tag{font-size:11.5px;line-height:1.65;padding:1px 7px;vertical-align:middle}
 .step em{font-style:normal;font-size:11px;color:#235edc;font-weight:700;display:block;margin-bottom:3px}
 .flow{background:#f2f6fc;border:1px solid #e0e9f6;border-radius:10px;padding:10px 14px;font-size:13px;color:#33475e;margin:8px 0}
 .flow b{color:#1c3048}
@@ -114,12 +115,12 @@ a:hover{text-decoration:underline}
   <div class="full">
     <h2>一条用户故事：林乔接手远岚 OPP-101</h2>
     <div class="steps">
-      <div class="step"><em>① 接手商机</em><b>先挑对商机，再看原话</b><span>远岚同一客户有 OPP-101 平台组与 OPP-102 门店试点两笔商机，各自独立报价。林乔打开 OPP-101，按飞书 / 会议 / CRM / 补录看动态，每条记录带证据身份标签：<span class="tag t-info">客户亲口</span> <span class="tag t-info">内部发言</span> <span class="tag t-mid">销售转述</span> <span class="tag t-warn">待核实</span>，点开即原文。</span></div>
-      <div class="step"><em>② 挑一个最影响进度的阻碍</em><b>两周到底能交付什么</b><span>客户周启屿追问「两周能用」是样本报告还是自己环境（M-007），而销售此前在邮件里写过「两周可用」（M-006），交付邱时明确否认客户侧两周（M-012）。洞察 Agent 把客户在意的条件、证据身份和未回答问题分段列出，并附原始记录引用。</span></div>
-      <div class="step"><em>③ 让方案接续</em><b>变成下一次客户会的 PoC 大纲</b><span>方案 Agent 接续洞察选中的阻碍和同一组证据编号，写 PoC 演示大纲：目标、路径、验收条件、待确认事项，写入方案工作区；销售可编辑、确认版本。</span></div>
-      <div class="step"><em>④ 人工核准再派单</em><b>交付物、负责人、期限</b><span>把建议转为任务，编辑交付物，填负责人（贺言 / 邱时 / 陶遥 / 林乔 / 傅琳）和期限后保存；进入我的待办、承诺台账与进展交接，同事可复核反馈。</span></div>
-      <div class="step"><em>⑤ 客户改了条件</em><b>哪些结论要重看</b><span>客户顾苒补充「预算上限 35 万、下周三前要拆分报价」。补充记录后系统先确认归属，再预勾选需重看的阻碍和任务；协调 Agent 给出「需重看 / 可沿用 / 请同事确认」，可逐项复核原任务或生成派单。</span></div>
-      <div class="step"><em>⑥ 把进展留给下一位</em><b>口头意向 ≠ 签约凭据</b><span>登记进展须选类型并填确认人、时间与凭据（口头意向 / 客户确认下一步 / PoC 验收通过 / 取得签约凭据），状态写回商机并保留记录；刷新页面记录与会话都能恢复。</span></div>
+      <div class="step"><em>① 接手商机</em><b>先挑对商机，再看原话</b><span class="sd">远岚同一客户有 OPP-101 平台组与 OPP-102 门店试点两笔商机，各自独立报价。林乔打开 OPP-101，按飞书 / 会议 / CRM / 补录看动态，每条记录带证据身份标签：<span class="tag t-info">客户亲口</span> <span class="tag t-info">内部发言</span> <span class="tag t-mid">销售转述</span> <span class="tag t-warn">待核实</span>，点开即原文。</span></div>
+      <div class="step"><em>② 挑一个最影响进度的阻碍</em><b>两周到底能交付什么</b><span class="sd">客户周启屿追问「两周能用」是样本报告还是自己环境（M-007），而销售此前在邮件里写过「两周可用」（M-006），交付邱时明确否认客户侧两周（M-012）。洞察 Agent 把客户在意的条件、证据身份和未回答问题分段列出，并附原始记录引用。</span></div>
+      <div class="step"><em>③ 让方案接续</em><b>变成下一次客户会的 PoC 大纲</b><span class="sd">方案 Agent 接续洞察选中的阻碍和同一组证据编号，写 PoC 演示大纲：目标、路径、验收条件、待确认事项，写入方案工作区；销售可编辑、确认版本。</span></div>
+      <div class="step"><em>④ 人工核准再派单</em><b>交付物、负责人、期限</b><span class="sd">把建议转为任务，编辑交付物，填负责人（贺言 / 邱时 / 陶遥 / 林乔 / 傅琳）和期限后保存；进入我的待办、承诺台账与进展交接，同事可复核反馈。</span></div>
+      <div class="step"><em>⑤ 客户改了条件</em><b>哪些结论要重看</b><span class="sd">客户顾苒补充「预算上限 35 万、下周三前要拆分报价」。补充记录后系统先确认归属，再预勾选需重看的阻碍和任务；协调 Agent 给出「需重看 / 可沿用 / 请同事确认」，可逐项复核原任务或生成派单。</span></div>
+      <div class="step"><em>⑥ 把进展留给下一位</em><b>口头意向 ≠ 签约凭据</b><span class="sd">登记进展须选类型并填确认人、时间与凭据（口头意向 / 客户确认下一步 / PoC 验收通过 / 取得签约凭据），状态写回商机并保留记录；刷新页面记录与会话都能恢复。</span></div>
     </div>
     <div class="note">对应题面四个场景：接手商机 → 为下一次沟通做准备 → 客户改条件后调整策略 → 把进展留给接手人。以上情节来自题包模拟数据（OPP-101 快照）。</div>
   </div>
@@ -326,7 +327,7 @@ function draw(t){
 }
 function showDetail(n){
  const st=ST[n.state||'idle'];
- detail.innerHTML=(say?'<div class="say">'+say+'</div>':'')+'<h3>'+n.title+' <span class="tag" style="background:'+st.bg+';color:'+st.fg+'">'+st.t+'</span> <small>'+n.role+'</small></h3><div class="kv"><b>作用</b><span>'+n.purpose+'</span><b>输入</b><span>'+n.inp+'</span><b>输出</b><span>'+n.out+'</span><b>人机交互</b><span>'+n.how+'</span></div>';
+ detail.innerHTML=(say?'<div class="say">'+say+'</div>':'')+'<h3>'+n.title+' <span class="tag" style="background:'+st.bg+';color:'+st.fg+'">'+st.t+'</span> <small>'+n.role+'</small></h3><div class="kv"><b>作用</b><span class="sd">'+n.purpose+'</span><b>输入</b><span class="sd">'+n.inp+'</span><b>输出</b><span class="sd">'+n.out+'</span><b>人机交互</b><span class="sd">'+n.how+'</span></div>';
 }
 function select(id,silent){sel=id; const n=byId(id); if(!silent)say=''; showDetail(n);}
 function stopPlay(){clearTimeout(timer);timer=null;playing=false;btn.textContent=stepIdx>=0?'↻ 重播链路':'▶ 播放链路'}
