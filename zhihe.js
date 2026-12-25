@@ -275,7 +275,7 @@ async function sendMessage(e){
  try{
   const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:k,question:q,mode,focus,notes:b.notes||[],history,attachments:atts})});
   let r={};try{r=await res.json()}catch(_){}
-  if(!res.ok){if(res.status===404&&!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))throw Error('当前是在线静态版：浏览与本地流程可用，实时模型对话需在本机启动工作台后使用。');throw Error(r.error||(res.status===429?'上一条还在处理中，请稍后再发':'服务繁忙，请稍后重发'))}
+  if(!res.ok){if((res.status===404||res.status===405)&&!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))throw Error('当前是在线静态版：浏览与本地流程可用，实时模型对话需在本机启动工作台后使用。');throw Error(r.error||(res.status===429?'上一条还在处理中，请稍后再发':'服务繁忙，请稍后重发'))}
   Object.assign(turn,{analysis:r.analysis,reply:r.reply,calls:r.calls,time:r.time||new Date().toISOString()});
   if(mode==='方案'&&r.reply){b.outline=r.reply.message;b.planOwner=r.reply.owner;b.planRefs=r.analysis.refs}
  }catch(err){
